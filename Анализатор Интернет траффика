@@ -1,0 +1,146 @@
+from collections import Counter
+from datetime import datetime
+
+
+class TrafficAnalyzer:
+    def __init__(self):
+        self.packet_count = 0
+        self.total_bytes = 0
+        self.protocols = Counter()
+        self.src_ips = Counter()
+        self.dest_ips = Counter()
+        self.ports = Counter()
+        self.packet_sizes = []
+        self.start_time = None
+        self.end_time = None
+
+    def add_packet(self, src_ip, dest_ip, protocol, size, src_port=None, dest_port=None):
+        self.packet_count += 1
+        self.total_bytes += size
+        self.packet_sizes.append(size)
+        self.protocols[protocol] += 1
+        self.src_ips[src_ip] += 1
+        self.dest_ips[dest_ip] += 1
+
+        if src_port is not None:
+            self.ports[src_port] += 1
+        if dest_port is not None:
+            self.ports[dest_port] += 1
+
+        if self.start_time is None:
+            self.start_time = datetime.now()
+        self.end_time = datetime.now()
+
+    def get_average_packet_size(self):
+        if self.packet_count == 0:
+            return 0
+        return self.total_bytes / self.packet_count
+
+    def get_duration(self):
+        if self.start_time is None or self.end_time is None:
+            return 0
+        return (self.end_time - self.start_time).total_seconds()
+
+    def get_packets_per_second(self):
+        duration = self.get_duration()
+        if duration == 0:
+            return 0
+        return self.packet_count / duration
+
+    def show_summary(self):
+        print("\n" + "=" * 60)
+        print("АНАЛИЗ ИНТЕРНЕТ-ТРАФИКА")
+        print("=" * 60)
+        print(f"Всего пакетов: {self.packet_count}")
+        print(f"Всего байт: {self.total_bytes}")
+        print(f"Всего КБ: {self.total_bytes / 1024:.2f}")
+        print(f"Средний размер пакета: {self.get_average_packet_size():.2f} байт")
+        print(f"Длительность анализа: {self.get_duration():.2f} сек")
+        print(f"Пакетов в секунду: {self.get_packets_per_second():.2f}")
+        print("=" * 60)
+
+    def show_protocols(self):
+        print("\nПротоколы:")
+        for protocol, count in self.protocols.items():
+            percent = (count / self.packet_count) * 100 if self.packet_count else 0
+            print(f"{protocol}: {count} ({percent:.1f}%)")
+
+    def show_top_ips(self):
+        print("\nСамые частые IP-адреса-источники:")
+        for ip, count in self.src_ips.most_common(5):
+            print(f"{ip}: {count}")
+
+        print("\nСамые частые IP-адреса назначения:")
+        for ip, count in self.dest_ips.most_common(5):
+            print(f"{ip}: {count}")
+
+    def show_top_ports(self):
+        print("\nСамые частые порты:")
+        for port, count in self.ports.most_common(10):
+            print(f"Порт {port}: {count}")
+
+    def show_packet_sizes(self):
+        print("\nРазмеры пакетов:")
+        for i, size in enumerate(self.packet_sizes, start=1):
+            print(f"Пакет {i}: {size} байт")
+
+    def show_report(self):
+        self.show_summary()
+        self.show_protocols()
+        self.show_top_ips()
+        self.show_top_ports()
+        self.show_packet_sizes()
+
+
+def create_demo_data(analyzer):
+    analyzer.add_packet("192.168.1.10", "8.8.8.8", "TCP", 1500, 50500, 443)
+    analyzer.add_packet("192.168.1.10", "1.1.1.1", "UDP", 64, 53000, 53)
+    analyzer.add_packet("192.168.1.20", "142.250.80.46", "TCP", 1400, 50501, 80)
+    analyzer.add_packet("192.168.1.15", "151.101.1.141", "UDP", 300, 54000, 443)
+    analyzer.add_packet("192.168.1.10", "8.8.4.4", "TCP", 1200, 50502, 443)
+    analyzer.add_packet("192.168.1.30", "172.217.16.142", "TCP", 2000, 50503, 80)
+    analyzer.add_packet("192.168.1.40", "104.16.132.229", "UDP", 500, 55000, 53)
+    analyzer.add_packet("192.168.1.20", "8.8.8.8", "TCP", 1600, 50504, 443)
+    analyzer.add_packet("192.168.1.15", "1.1.1.1", "UDP", 128, 56000, 53)
+    analyzer.add_packet("192.168.1.50", "93.184.216.34", "TCP", 1800, 50505, 80)
+
+
+def manual_input_mode(analyzer):
+    print("\nРучной ввод пакетов")
+    print("Чтобы закончить, введи 'stop'")
+    while True:
+        src_ip = input("IP источника: ")
+        if src_ip.lower() == "stop":
+            break
+
+        dest_ip = input("IP назначения: ")
+        if dest_ip.lower() == "stop":
+            break
+
+        protocol = input("Протокол (TCP/UDP): ")
+        if protocol.lower() == "stop":
+            break
+
+        size = int(input("Размер пакета в байтах: "))
+        src_port_input = input("Порт источника (или Enter): ")
+        dest_port_input = input("Порт назначения (или Enter): ")
+
+        src_port = int(src_port_input) if src_port_input else None
+        dest_port = int(dest_port_input) if dest_port_input else None
+
+        analyzer.add_packet(src_ip, dest_ip, protocol, size, src_port, dest_port)
+
+
+if __name__ == "__main__":
+    analyzer = TrafficAnalyzer()
+
+    print("Mini-Wireshark: анализатор интернет-трафика")
+    print("1 - демо-режим")
+    print("2 - ручной ввод")
+
+    choice = input("Выбери режим: ")
+
+    if choice == "2":
+        manual_input_mode(analyzer)
+    else:
+        create_demo_data(analyzer)
